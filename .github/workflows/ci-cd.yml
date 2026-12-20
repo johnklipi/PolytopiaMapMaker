@@ -1,0 +1,42 @@
+name: CI/CD
+on: [push, pull_request, workflow_dispatch]
+env:
+  MOD_DIR: MapMaker
+jobs:
+  build:
+    name: CI/CD
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '6.0.x'
+    - name: Cache NuGet packages
+      uses: actions/cache@v4
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ hashFiles('**/*.csproj') }}
+    - name: Get project info
+      id: project
+      run: |
+        echo "assembly=$(basename -s .csproj *.csproj)" >> $GITHUB_OUTPUT
+        echo "name=$(jq -r .name $MOD_DIR/manifest.json)" >> $GITHUB_OUTPUT
+        echo "version=$(jq -r .version $MOD_DIR/manifest.json)" >> $GITHUB_OUTPUT
+    - name: Build
+      run: dotnet build -c Release -warnaserror
+    - name: Pack
+      run: |
+        cp bin/Release/net6.0/${{ steps.project.outputs.assembly }}.dll $MOD_DIR/
+        cd $MOD_DIR
+        zip -r -D ../$MOD_DIR.polymod . -x '*.pdn'
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{ env.MOD_DIR }}
+        path: ${{ env.MOD_DIR }}.polymod
+    - name: Release
+      if: github.event_name == 'workflow_dispatch'
+      run: gh release create "v${{ steps.project.outputs.version }}" "$MOD_DIR.polymod" -t "${{ steps.project.outputs.name }} ${{ steps.project.outputs.version }}"
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
