@@ -66,7 +66,7 @@ public static class CapitalMarkers
         Clear();
         lastSignature = signature;
 
-        Sprite? crown = UIManager.IconData.GetSprite("UI_crown");
+        Sprite? crown = UIIconData.GetSprite("UI_crown");
         TMP_FontAsset? font = FindFont();
         MapData map = GameManager.GameState.Map;
         foreach (Data.Capital capital in Main.currCapitals)

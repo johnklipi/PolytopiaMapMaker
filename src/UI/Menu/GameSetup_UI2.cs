@@ -241,7 +241,7 @@ public static class GameSetup_UI2
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(GameSetupScreenView), nameof(GameSetupScreenView.RunLayout))]
-    private static bool GameSetupScreenView_RunLayout(GameSetupScreenView __instance, ScreenBase_UI2.ScreenSize screenSize)
+    private static bool GameSetupScreenView_RunLayout(GameSetupScreenView __instance, ScreenSize screenSize)
     {
         GameSettings settings = GameManager.PreliminaryGameSettings;
         GameSetupScreenView.Show whatToShow = __instance.whatToShow;
@@ -485,7 +485,7 @@ public static class GameSetup_UI2
     #endregion
 
     #region LegacyPopup
-    private const int BASIC_POPUP_LEGACY_ID = 29;
+    private const int BASIC_POPUP_LEGACY_ID = 27;
     internal static BasicPopupLegacy GetBasicPopupLegacy()
     {
         WhatsNewPopup whatsNewPopup = PopupManager.GetWhatsNewPopup();

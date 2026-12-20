@@ -19,7 +19,7 @@ public static class Start
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(StartScreen_UI2), nameof(StartScreen_UI2.RunLayout))]
-    private static void StartScreen_UI2_RunLayout(StartScreen_UI2 __instance, ScreenBase_UI2.ScreenSize screenSize)
+    private static void StartScreen_UI2_RunLayout(StartScreen_UI2 __instance, ScreenSize screenSize)
     {
         if(mapMakerButton == null)
         {

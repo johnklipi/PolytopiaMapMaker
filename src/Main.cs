@@ -93,7 +93,7 @@ public static class Main
         gameSettings.GameName = "Map Maker";
         gameSettings.GameType = EnumCache<GameType>.GetType("mapmaker");
         gameSettings.BaseGameMode = EnumCache<GameMode>.GetType("mapmaker");
-        gameSettings.SetUnlockedTribes(GameManager.GetPurchaseManager().GetUnlockedTribes(false));
+        gameSettings.SetUnlockedTribes(GameManager.GetPurchaseManager().GetUnlockedTribes());
         gameSettings.mapPreset = MapPreset.Dryland;
         gameSettings.MapSize = BASE_MAP_WIDTH;
         GameManager.StartingTribe = EnumCache<TribeType>.GetType("mapmaker");
