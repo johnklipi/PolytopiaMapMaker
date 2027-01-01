@@ -1,6 +1,6 @@
 {
 	"id": "mapmaker",
-	"version": "1.0.0",
+	"version": "1.0.2",
 	"authors": ["JohnKlipi, Fapingvin, Exploit, MRB, Bananique"],
 	"name": "Map Maker",
 	"description": "In-game Map Maker and Loader for The Battle of Polytopia.",

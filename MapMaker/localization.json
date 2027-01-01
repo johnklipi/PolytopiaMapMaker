@@ -185,6 +185,54 @@
         "English": "Nothing to revert.",
         "Russian": "Нечего отменять."
     },
+    "mapmaker_code":{
+        "English": "Map code",
+        "Russian": "Код карты"
+    },
+    "mapmaker_code_desc":{
+        "English": "Copy this map as text to share it, or paste a code to add a map.",
+        "Russian": "Скопируйте карту как текст, чтобы поделиться ею, или вставьте код, чтобы добавить карту."
+    },
+    "mapmaker_code_copy":{
+        "English": "COPY",
+        "Russian": "КОПИРОВАТЬ"
+    },
+    "mapmaker_code_paste":{
+        "English": "PASTE",
+        "Russian": "ВСТАВИТЬ"
+    },
+    "mapmaker_code_copied":{
+        "English": "Code copied! It has {0} characters.",
+        "Russian": "Код скопирован! Символов: {0}."
+    },
+    "mapmaker_code_invalid":{
+        "English": "There is no working map code in your clipboard.",
+        "Russian": "В буфере обмена нет рабочего кода карты."
+    },
+    "mapmaker_map_action":{
+        "English": "What do you want to do with this map?",
+        "Russian": "Что сделать с этой картой?"
+    },
+    "mapmaker_map_open":{
+        "English": "OPEN",
+        "Russian": "ОТКРЫТЬ"
+    },
+    "mapmaker_map_delete":{
+        "English": "DELETE",
+        "Russian": "УДАЛИТЬ"
+    },
+    "mapmaker_map_delete_confirm":{
+        "English": "Delete map?",
+        "Russian": "Удалить карту?"
+    },
+    "mapmaker_map_delete_desc":{
+        "English": "{0} will be deleted forever.",
+        "Russian": "Карта {0} будет удалена навсегда."
+    },
+    "mapmaker_failed_delete":{
+        "English": "Failed to delete {0}",
+        "Russian": "Не удалось удалить {0}"
+    },
     "mapmaker_unsaved":{
         "English": "Unsaved changes",
         "Russian": "Несохранённые изменения"
