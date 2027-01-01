@@ -22,6 +22,8 @@ public static class GameSetup_UI2
     private const int DEFAULT_CUSTOM_WIDTH = 40;
     private static int lastCustomWidth = DEFAULT_CUSTOM_WIDTH;
     private const int MAX_OPPONENTS = 99;
+    private const int CAPITAL_SPACING = 3;
+    private const int MAP_EDGE = 2;
     private static int desiredOpponentCount = -1;
 
     private static int CustomSizeId => (int)EnumCache<MapSize>.GetType("custom");
@@ -61,7 +63,35 @@ public static class GameSetup_UI2
 
     internal static int GetMaxPlayers(Data.MapInfo map)
     {
-        return Math.Min(GetCityCount(map), MAX_OPPONENTS - GetMissingTribeCount() + 1);
+        return LimitPlayers(GetCityCount(map));
+    }
+
+    private static int GetMaxPlayers(int mapWidth)
+    {
+        int generatedWidth = Math.Max(mapWidth, MapSize.Tiny.ToMapWidth());
+        int capitalsPerSide = (generatedWidth - MAP_EDGE) / CAPITAL_SPACING;
+        return LimitPlayers(capitalsPerSide * capitalsPerSide);
+    }
+
+    private static int LimitPlayers(int players)
+    {
+        return Math.Min(players, MAX_OPPONENTS - GetMissingTribeCount() + 1);
+    }
+
+    private static int? GetCustomMaxPlayers(GameSettings settings)
+    {
+        if (!CustomMapsSupported(settings))
+            return null;
+        if (UsingCustomMap(settings))
+            return Loader.chosenMap != null ? GetMaxPlayers(Loader.chosenMap) : null;
+        return IsCustomWidth(settings.MapSize) ? GetMaxPlayers(settings.MapSize) : null;
+    }
+
+    private static int? GetCustomMaxOpponents(GameSettings settings)
+    {
+        if (settings.GameType != GameType.SinglePlayer || GetCustomMaxPlayers(settings) is not int maxPlayers)
+            return null;
+        return Math.Max(maxPlayers - 1, 0);
     }
 
     private static int GetMissingTribeCount()
@@ -150,6 +180,17 @@ public static class GameSetup_UI2
         else
             lastPreset = settings.mapPreset;
 
+        UpdateChosenMap(settings);
+
+        if (GetCustomMaxOpponents(settings) is int maxOpponents)
+        {
+            settings.OpponentCount = Math.Min(settings.OpponentCount, maxOpponents);
+            desiredOpponentCount = settings.OpponentCount;
+        }
+    }
+
+    private static void UpdateChosenMap(GameSettings settings)
+    {
         if (!UsingCustomMap(settings))
         {
             Loader.chosenMap = null;
@@ -163,18 +204,8 @@ public static class GameSetup_UI2
             Loader.chosenMap = IO.LoadMap(mapName);
             loadedMapName = mapName;
         }
-        if (Loader.chosenMap == null)
-            return;
-
-        settings.MapSize = Loader.chosenMap.size;
-
-        if (settings.GameType == GameType.SinglePlayer)
-        {
-            int maxOpponents = Math.Max(GetMaxPlayers(Loader.chosenMap) - 1, 0);
-            if (settings.OpponentCount > maxOpponents)
-                settings.OpponentCount = maxOpponents;
-            desiredOpponentCount = settings.OpponentCount;
-        }
+        if (Loader.chosenMap != null)
+            settings.MapSize = Loader.chosenMap.size;
     }
 
     [HarmonyPostfix]
@@ -186,21 +217,15 @@ public static class GameSetup_UI2
             settings.mapPreset = CustomPreset;
     }
 
-    private static bool ExtendsOpponentList(GameSettings settings)
-    {
-        return Loader.chosenMap != null && gameSetupScreen_UI2 != null && UsingCustomMap(settings) && settings.GameType == GameType.SinglePlayer;
-    }
-
     [HarmonyPrefix]
     [HarmonyPatch(typeof(GameSetupScreenView), nameof(GameSetupScreenView.SetShowOpponents))]
     private static void GameSetupScreenView_SetShowOpponents_Prefix(Il2CppSystem.Collections.Generic.List<string> labels, Il2CppSystem.Collections.Generic.List<bool> enabled)
     {
         GameSettings settings = GameManager.PreliminaryGameSettings;
-        if (!ExtendsOpponentList(settings) || enabled == null)
+        if (gameSetupScreen_UI2 == null || enabled == null || GetCustomMaxOpponents(settings) is not int maxOpponents)
             return;
 
-        int maxOpponents = Math.Max(GetMaxPlayers(Loader.chosenMap!) - 1, 0);
-        UIHorizontalListData data = gameSetupScreen_UI2!.opponentsData;
+        UIHorizontalListData data = gameSetupScreen_UI2.opponentsData;
         Il2CppSystem.Collections.Generic.List<int> ids = data.GetIds();
         int last = ids.Count > 0 ? ids[ids.Count - 1] : 0;
         for (int count = last + 1; count <= maxOpponents; count++)
@@ -222,8 +247,7 @@ public static class GameSetup_UI2
     [HarmonyPatch(typeof(PlayerPickerScreen), "MaxPlayers", MethodType.Getter)]
     private static void PlayerPickerScreen_MaxPlayers(ref int __result)
     {
-        if (Loader.chosenMap != null && UsingCustomMap(GameManager.PreliminaryGameSettings))
-            __result = GetMaxPlayers(Loader.chosenMap);
+        __result = GetCustomMaxPlayers(GameManager.PreliminaryGameSettings) ?? __result;
     }
 
     [HarmonyPostfix]
@@ -231,10 +255,10 @@ public static class GameSetup_UI2
     private static void GameSetupScreenView_SetShowOpponents_Postfix(GameSetupScreenView __instance)
     {
         GameSettings settings = GameManager.PreliminaryGameSettings;
-        if (!ExtendsOpponentList(settings))
+        if (gameSetupScreen_UI2 == null || GetCustomMaxOpponents(settings) == null)
             return;
 
-        int index = gameSetupScreen_UI2!.opponentsData.IndexFromId(settings.OpponentCount);
+        int index = gameSetupScreen_UI2.opponentsData.IndexFromId(settings.OpponentCount);
         if (index >= 0)
             __instance.listOpponentCount.SelectedIndex = index;
     }

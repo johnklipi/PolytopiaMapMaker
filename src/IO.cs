@@ -6,6 +6,8 @@ namespace PolytopiaMapManager;
 public static class IO
 {
     internal static readonly string MAPS_PATH = Path.Combine(PolyMod.Plugin.BASE_PATH, "Maps");
+    private const int MAX_IMPORTED_NAME_LENGTH = 50;
+    private const string FORBIDDEN_NAME_CHARACTERS = "<>:\"/\\|?*";
 
     internal static Data.MapInfo BuildMap(ushort size, List<TileData> tiles, List<Data.Capital> capitals)
     {
@@ -247,6 +249,25 @@ public static class IO
         return Path.Combine(MAPS_PATH, $"{name}.json");
     }
 
+    internal static string GetFreeMapName(string name)
+    {
+        string baseName = string.Concat(name.Where(IsAllowedInMapName)).Trim(' ', '.');
+        if (baseName.Length > MAX_IMPORTED_NAME_LENGTH)
+            baseName = baseName[..MAX_IMPORTED_NAME_LENGTH].TrimEnd(' ', '.');
+        if (baseName.Length == 0)
+            baseName = Localization.Get(Loader.DEFAULT_MAP_NAME_KEY);
+
+        string freeName = baseName;
+        for (int number = 2; File.Exists(GetMapPath(freeName)); number++)
+            freeName = $"{baseName} {number}";
+        return freeName;
+    }
+
+    private static bool IsAllowedInMapName(char character)
+    {
+        return !char.IsControl(character) && !FORBIDDEN_NAME_CHARACTERS.Contains(character);
+    }
+
     internal static byte[]? LoadMapIcon(string name)
     {
         string filePath = GetMapPath(name);
@@ -303,6 +324,21 @@ public static class IO
         }
 
         return mapInfo;
+    }
+
+    internal static bool DeleteMap(string name)
+    {
+        try
+        {
+            File.Delete(GetMapPath(name));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            NotificationManager.Notify(ex.Message, Localization.Get("mapmaker.failed.delete", new Il2CppSystem.Object[] { name }));
+            Main.modLogger!.LogWarning($"Failed to delete map {name}: {ex.Message}");
+            return false;
+        }
     }
 
     internal static List<string> GetAllMaps()

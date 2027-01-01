@@ -19,7 +19,9 @@ public static class Brush
 
     private static bool IsPainting()
     {
-        return Input.GetKey(KeyCode.Mouse1) || (IsTouchPainting() && InputManager.HasActiveTouch());
+        if(SystemManager.IsMobile)
+            return IsTouchPainting() && InputManager.HasActiveTouch();
+        return Input.GetKey(KeyCode.Mouse1);
     }
 
     [HarmonyPostfix]

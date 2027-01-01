@@ -108,6 +108,7 @@ public static class Editor
     private const float COMPACT_NAME_TO_ROW = 80f;
     private const float COMPACT_ROW_STEP = 130f;
     private static bool compactLayout = false;
+    private static float rowScale = 1f;
 
     internal static void CreateEditorUI(Transform hudScreen)
     {
@@ -147,7 +148,7 @@ public static class Editor
 
     private static void PlaceMapName()
     {
-        if(mapNameContainer == null || editorUi == null)
+        if(mapNameContainer == null || editorUi == null || leftRow == null || rightRow == null)
             return;
 
         mapNameContainer.SetParent(editorUi, false);
@@ -160,8 +161,17 @@ public static class Editor
             return;
 
         bool compact = !MapNameFitsBetweenRows();
-        if(compact != compactLayout)
+        if(compact != compactLayout || !Mathf.Approximately(GetRowScale(compact), rowScale))
             ApplyLayout(compact);
+    }
+
+    private static float GetRowScale(bool compact)
+    {
+        float widestRow = Mathf.Max(leftRow!.rect.width, rightRow!.rect.width);
+        float availableWidth = editorUi!.rect.width - ROW_MARGIN * 2f;
+        if(!compact || availableWidth <= 0f || widestRow <= availableWidth)
+            return 1f;
+        return availableWidth / widestRow;
     }
 
     private static bool MapNameFitsBetweenRows()
@@ -183,10 +193,13 @@ public static class Editor
     private static void ApplyLayout(bool compact)
     {
         compactLayout = compact;
+        rowScale = GetRowScale(compact);
+        leftRow!.localScale = Vector3.one * rowScale;
+        rightRow!.localScale = Vector3.one * rowScale;
         if(compact)
         {
             PlaceAtTop(leftRow, 0f, new Vector2(ROW_MARGIN, -COMPACT_NAME_TO_ROW));
-            PlaceAtTop(rightRow, 0f, new Vector2(ROW_MARGIN, -COMPACT_NAME_TO_ROW - COMPACT_ROW_STEP));
+            PlaceAtTop(rightRow, 0f, new Vector2(ROW_MARGIN, -COMPACT_NAME_TO_ROW - COMPACT_ROW_STEP * rowScale));
             PlaceMapNameAtTop(0f, new Vector2(ROW_MARGIN, 0f), TextAlignmentOptions.Left);
         }
         else
@@ -221,8 +234,8 @@ public static class Editor
 
     private static readonly Vector2 TOOL_BUTTON_SIZE = new Vector2(75f, 75f);
     private const float TOOL_ICON_SIZE = 0.6f;
-    private const float RESOURCE_POPUP_WIDTH_SHARE = 0.6f;
-    private const float RESOURCE_POPUP_MAX_WIDTH = 1000f;
+    private const float WIDE_POPUP_WIDTH_SHARE = 0.6f;
+    private const float WIDE_POPUP_MAX_WIDTH = 1000f;
     private static UIRoundButton? paintButton;
 
     private static UIRoundButton CreateToolButton(UIRoundButton referenceButton, Transform parent, Sprite? icon, string label, Action onClick)
@@ -330,7 +343,7 @@ public static class Editor
                 new PopupBase.PopupButtonData("mapmaker.resourcegen.replace", PopupBase.PopupButtonData.States.None, (Action)delegate{ Generate(true); }, -1, true, null),
                 new PopupBase.PopupButtonData("mapmaker.resourcegen.fill", PopupBase.PopupButtonData.States.None, (Action)delegate{ Generate(false); }, -1, true, null)
             };
-            PolyMod.Managers.Visual.ShowSetWidth(popup, RESOURCE_POPUP_WIDTH_SHARE, RESOURCE_POPUP_MAX_WIDTH);
+            PolyMod.Managers.Visual.ShowSetWidth(popup, WIDE_POPUP_WIDTH_SHARE, WIDE_POPUP_MAX_WIDTH);
         }
 
         void Generate(bool replaceExisting)
@@ -361,6 +374,52 @@ public static class Editor
         {
             return tile.resource == null ? -1 : (int)tile.resource.type;
         }
+    }
+
+    private static void CreateMapCodeButton(UIRoundButton referenceButton)
+    {
+        CreateToolButton(referenceButton, rightRow!, PolyMod.Registry.GetSprite("code_icon"), Localization.Get("mapmaker.code"), ShowMapCodePopup);
+    }
+
+    private static void ShowMapCodePopup()
+    {
+        BasicPopupLegacy popup = GameSetup_UI2.GetBasicPopupLegacy();
+        popup.Header = Localization.Get("mapmaker.code");
+        popup.Description = Localization.Get("mapmaker.code.desc");
+        popup.buttonData = new PopupBase.PopupButtonData[]
+        {
+            new PopupBase.PopupButtonData("buttons.exit", PopupBase.PopupButtonData.States.None, (Action)delegate{}, -1, true, null),
+            new PopupBase.PopupButtonData("mapmaker.code.paste", PopupBase.PopupButtonData.States.None, (Action)PasteMapCode, -1, true, null),
+            new PopupBase.PopupButtonData("mapmaker.code.copy", PopupBase.PopupButtonData.States.None, (Action)CopyMapCode, -1, true, null)
+        };
+        PolyMod.Managers.Visual.ShowSetWidth(popup, WIDE_POPUP_WIDTH_SHARE, WIDE_POPUP_MAX_WIDTH);
+    }
+
+    private static void CopyMapCode()
+    {
+        MapData map = GameManager.GameState.Map;
+        MapInfo mapInfo = IO.BuildMap(map.Width, map.Tiles.ToArray().ToList(), Main.currCapitals);
+        string code = MapCode.Encode(Main.MapName, mapInfo);
+        GUIUtility.systemCopyBuffer = code;
+        NotificationManager.Notify(
+            Localization.Get("mapmaker.code.copied", new Il2CppSystem.Object[] { code.Length }),
+            Localization.Get("mapmaker.code")
+        );
+    }
+
+    private static void PasteMapCode()
+    {
+        if(!MapCode.TryDecode(GUIUtility.systemCopyBuffer, out string name, out MapInfo mapInfo))
+        {
+            NotificationManager.Notify(Localization.Get("mapmaker.code.invalid"), Localization.Get("mapmaker.code"));
+            return;
+        }
+
+        ConfirmDiscard(() =>
+        {
+            mapPicker.OpenMap(IO.GetFreeMapName(name), mapInfo, GameManager.GameState);
+            WriteMap();
+        });
     }
 
     private static void CreateRevertButton(UIRoundButton referenceButton)
@@ -406,6 +465,7 @@ public static class Editor
         CreateRenameButton(referenceButton);
         CreateMapResizeButton(referenceButton);
         CreateGenerateResourcesButton(referenceButton);
+        CreateMapCodeButton(referenceButton);
         if (SystemManager.IsMobile)
             CreatePaintButton(referenceButton);
         CreateRevertButton(referenceButton);
