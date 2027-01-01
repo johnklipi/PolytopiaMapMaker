@@ -406,7 +406,8 @@ public static class Editor
         CreateRenameButton(referenceButton);
         CreateMapResizeButton(referenceButton);
         CreateGenerateResourcesButton(referenceButton);
-        // CreatePaintButton(referenceButton);
+        if (SystemManager.IsMobile)
+            CreatePaintButton(referenceButton);
         CreateRevertButton(referenceButton);
         LayoutRebuilder.ForceRebuildLayoutImmediate(leftRow);
         LayoutRebuilder.ForceRebuildLayoutImmediate(rightRow);
