@@ -13,7 +13,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="PolyMod" Version="2.0.0" />
+    <PackageReference Include="PolyMod" Version="2.0.2-epic" />
   </ItemGroup>
 
   <Import Project="local.props" Condition="Exists('local.props')" />

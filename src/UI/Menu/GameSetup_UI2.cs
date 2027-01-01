@@ -106,10 +106,12 @@ public static class GameSetup_UI2
         mapSelectorList.gameObject.name = "mapSelectorList";
         mapSelectorList.OnItemSelected().Add(DelegateSupport.ConvertDelegate<Il2CppSystem.Action<int>>(OnMapSelectorChanged));
 
-        customWidthHeader = UILibrary.NewHeaderText(__instance.scroller.content, "customWidthHeader");
+        customWidthHeader = UILibrary.NewHeaderText(__instance.scroller.content);
         customWidthHeader.ActiveSelf = false;
-        customWidthInput = UILibrary.NewInputField(__instance.scroller.content, "customWidthInput");
+        customWidthHeader.gameObject.name = "customWidthHeader";
+        customWidthInput = UILibrary.NewInputField(__instance.scroller.content);
         customWidthInput.ActiveSelf = false;
+        customWidthInput.gameObject.name = "customWidthInput";
         customWidthInput.SetWidth(300f);
         customWidthInput.inputField.contentType = TMPro.TMP_InputField.ContentType.IntegerNumber;
         customWidthInput.inputField.characterLimit = 3;
@@ -193,26 +195,22 @@ public static class GameSetup_UI2
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(GameSetupScreenView), nameof(GameSetupScreenView.SetShowOpponents))]
-    private static void GameSetupScreenView_SetShowOpponents_Prefix(Il2CppSystem.Collections.Generic.List<string> labels, Il2CppSystem.Collections.Generic.List<bool> enabled)
+    private static void GameSetupScreenView_SetShowOpponents_Prefix(Il2CppSystem.Collections.Generic.List<string> labels, ref int numActive)
     {
         GameSettings settings = GameManager.PreliminaryGameSettings;
-        if (!ExtendsOpponentList(settings) || enabled == null)
+        if (!ExtendsOpponentList(settings) || numActive < 0)
             return;
 
         int maxOpponents = Math.Max(GetMaxPlayers(Loader.chosenMap!) - 1, 0);
         UIHorizontalListData data = gameSetupScreen_UI2!.opponentsData;
-        Il2CppSystem.Collections.Generic.List<int> ids = data.GetIds();
-        int last = ids.Count > 0 ? ids[ids.Count - 1] : 0;
+        int last = data.GetId(data.GetLabels().Count - 1);
         for (int count = last + 1; count <= maxOpponents; count++)
-            data.AddItem(count.ToString(), count, true);
+            data.AddItem(count.ToString(), count);
 
         Il2CppSystem.Collections.Generic.List<string> allLabels = data.GetLabels();
         for (int i = labels.Count; i < allLabels.Count; i++)
             labels.Add(allLabels[i]);
-        while (enabled.Count < ids.Count)
-            enabled.Add(true);
-        for (int i = 0; i < ids.Count; i++)
-            enabled[i] = ids[i] <= maxOpponents;
+        numActive = maxOpponents - data.GetId(0) + 1;
 
         if (desiredOpponentCount >= 0 && data.IndexFromId(desiredOpponentCount) >= 0)
             settings.OpponentCount = desiredOpponentCount;
@@ -241,7 +239,7 @@ public static class GameSetup_UI2
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(GameSetupScreenView), nameof(GameSetupScreenView.RunLayout))]
-    private static bool GameSetupScreenView_RunLayout(GameSetupScreenView __instance, ScreenSize screenSize)
+    private static bool GameSetupScreenView_RunLayout(GameSetupScreenView __instance, ScreenBase_UI2.ScreenSize screenSize)
     {
         GameSettings settings = GameManager.PreliminaryGameSettings;
         GameSetupScreenView.Show whatToShow = __instance.whatToShow;
@@ -485,7 +483,7 @@ public static class GameSetup_UI2
     #endregion
 
     #region LegacyPopup
-    private const int BASIC_POPUP_LEGACY_ID = 27;
+    private const int BASIC_POPUP_LEGACY_ID = 29;
     internal static BasicPopupLegacy GetBasicPopupLegacy()
     {
         WhatsNewPopup whatsNewPopup = PopupManager.GetWhatsNewPopup();

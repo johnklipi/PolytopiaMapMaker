@@ -103,11 +103,10 @@ public static class Main
         GameManager.PreliminaryGameSettings.OpponentCount = 0;
         GameManager.PreliminaryGameSettings.Difficulty = BotDifficulty.Frozen;
         Il2CppSystem.Nullable<UnityEngine.Color> color = new(UnityEngine.Color.black);
-        Il2CppSystem.Nullable<Il2CppSystem.Guid> awaitedLobbyId = new();
 
         UIBlackFader.FadeIn(
             0.5f, DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(StartGame),
-            "gamesettings.creatingworld", null, color, awaitedLobbyId
+            "gamesettings.creatingworld", null, color
         );
 
         void StartGame()

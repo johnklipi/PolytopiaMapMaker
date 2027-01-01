@@ -1,7 +1,14 @@
 {
 	"id": "mapmaker",
-	"version": "0.0.99",
+	"version": "1.0.0",
 	"authors": ["JohnKlipi, Fapingvin, Exploit, MRB, Bananique"],
 	"name": "Map Maker",
-	"description": "In-game Map Maker and Loader for The Battle of Polytopia."
+	"description": "In-game Map Maker and Loader for The Battle of Polytopia.",
+	"dependencies": [
+		{
+			"id": "polytopia",
+			"min": "2.17.3.16375",
+			"max": "2.17.3.16375"
+		}
+	]
 }
